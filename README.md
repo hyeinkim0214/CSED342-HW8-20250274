@@ -12,13 +12,13 @@ Implement a small GPT language model based on a decoder-only Transformer. Proble
 
 ## Results
 
-The baseline used seed 2026. The lowest validation loss occurred at step 5,000.
+Complete this table after training the baseline model (Problem 2). Include the same table in your report.
 
 | Model | Validation PPL ↓ | Test PPL ↓ | Parameters |
 | :--- | ---: | ---: | ---: |
 | Baseline (Problem 2) | 8.1753 | 8.0282 | 4,902,400 |
 
-**Report:** [Final report PDF](report/final_report.pdf).
+**Report:** [Final report PDF](report/final_report.pdf) (create the `report/` directory yourself).
 
 **Best checkpoint:** [best.pt](runs/baseline/best.pt)
 
@@ -50,11 +50,11 @@ Problem 3 is optional and assessed qualitatively for up to 20 additional points,
 
 ## 1. Setup
 
-Clone the public submission repository.
+Open the [course repository](https://github.com/CSED342-Postech/HW8), click **Use this template**, and create your own public repository named `CSED342-HW8-STUDENT_ID`. Replace `STUDENT_ID` with your student ID and `YOUR_USERNAME` with your GitHub username in the following commands:
 
 ```bash
-git clone https://github.com/hyeinkim0214/CSED342-HW8-20250274.git
-cd CSED342-HW8-20250274
+git clone https://github.com/YOUR_USERNAME/CSED342-HW8-STUDENT_ID.git
+cd CSED342-HW8-STUDENT_ID
 ```
 
 Run the remaining commands from your repository root. The prepared TinyStories files and tokenizer are supplied in `data/tinystories_bpe/`. No separate download or preprocessing is needed. Do not change the data or tokenizer.
@@ -105,8 +105,6 @@ Tests may fail before all the related TODOs are implemented. Commit your impleme
 
 ## 3. Train, evaluate, and generate (Problem 2 Part B)
 
-The submitted checkpoint can be evaluated directly. For retraining, use a fresh output path or move the existing run directory outside the repository first. The trainer rejects nonempty output directories. This also applies to the scripts in Section 4.
-
 ```bash
 python train.py --out runs/baseline --device auto
 python evaluate.py --checkpoint runs/baseline/best.pt --split val
@@ -118,59 +116,51 @@ python sample.py --checkpoint runs/baseline/best.pt --prompt "Once upon a time"
 
 Training saves `best.pt`, `last.pt`, and `summary.json` in the output directory. The best checkpoint is selected using the validation loss. Evaluation saves `val_metrics.json` or `test_metrics.json` next to the checkpoint. The sample command prints generated text. Record your full-run results in the table above and include a generated example and a short discussion in your report. Use the provided settings for Problem 2. A separate experiment log is not required.
 
-## 4. Further improvements (Problem 3)
+## 4. Further improvements (Problem 3 — optional, up to 20 points)
 
-All runs used the provided TinyStories BPE-512 data, context 128, batch size 16 and validation procedure. The selection metric is validation PPL. The test split was reserved for Problem 2.
+Explore ways to improve model performance. You may try different model architectures or training methods, including ideas from the lecture (e.g., activation functions, positional encoding, attention heads, learning rate, or dropout). You may focus on one idea or try several; there is no required method or minimum number of experiments. Problems 1 and 2 alone are worth 100 points.
 
-### Matched training budget (seed 2026, 5,000 steps)
+For Problem 3, use `model_refined.py` to implement your improved model and `model_refined_config.py` to change model settings. You may reuse, modify, or replace your implementations from `model.py` and add new functions or classes. Use `GPTConfig` from `model_refined_config.py`. For training changes, use a custom training configuration (`--config`) or command-line arguments such as `--lr`.
 
-| Method | Heads | Dropout | Peak LR | Norm | Validation PPL ↓ | Parameters | Run script |
-|---|---:|---:|---:|---|---:|---:|---|
-| Baseline | 8 | 0.10 | 0.0003 | Post | 8.1753 | 4,902,400 | Section 3 |
-| Four heads | 4 | 0.10 | 0.0003 | Post | 8.2094 | 4,902,400 | [heads](experiments/heads.sh) |
-| Lower dropout | 8 | 0.05 | 0.0003 | Post | 7.8219 | 4,902,400 | [drop](experiments/drop.sh) |
-| Higher LR | 8 | 0.10 | 0.0006 | Post | 6.2836 | 4,902,400 | [lr](experiments/lr.sh) |
-| Dropout + LR | 8 | 0.05 | 0.0006 | Post | 5.9749 | 4,902,400 | [drop_lr](experiments/drop_lr.sh) |
-| Pre-LN | 8 | 0.10 | 0.0003 | Pre | 6.8716 | 4,902,912 | [pre](experiments/pre.sh) |
-| Pre-LN + dropout + LR | 8 | 0.05 | 0.0006 | Pre | **5.6820** | 4,902,912 | [pre_drop_lr](experiments/pre_drop_lr.sh) |
-
-The combined model reduced PPL by 30.50% with 512 additional parameters from the final LayerNorm. The largest single improvement came from raising the peak learning rate. Fewer heads slightly increased PPL.
-
-### Additional training and paired replications
-
-The selected configuration trained from scratch for 12,000 steps reached **4.6227 validation PPL** with 4,902,912 parameters. Relative to the 5,000-step baseline, this is a 43.46% reduction with 2.4 times the token budget and a longer cosine schedule.
-
-| Seed | Baseline (5k) | Selected (5k) | PPL reduction |
-|---|---:|---:|---:|
-| 2027 | 8.2191 | 5.6598 | 2.5593 |
-| 2028 | 8.2272 | 5.7134 | 2.5138 |
-
-The two new seeds gave a mean paired reduction of 2.5365 (sample SD 0.0321). See [run metrics](experiments/results.csv) for the ten follow-up runs.
-
-### Reproduction
-
-Evaluate the [5,000-step checkpoint](runs/pre_drop_lr/best.pt) and [12,000-step checkpoint](runs/long_pre_drop_lr/best.pt) directly. The evaluation script restores model settings from each checkpoint.
+Keep your completed Problem 2 implementation in `model.py` unchanged so that you can compare it with your improved model.
 
 ```bash
-python evaluate.py --module model_refined --checkpoint runs/pre_drop_lr/best.pt --split val
-python evaluate.py --module model_refined --checkpoint runs/long_pre_drop_lr/best.pt --split val
-```
-
-For training from scratch, run each command from the repository root in a POSIX shell with fresh output directories. The default refined configuration reproduces the initial four-head trial. The other scripts set HW8_HEADS, HW8_DROP and HW8_PRE explicitly for training. The paired baseline scripts use the original model.
-
-```bash
-sh experiments/heads.sh
+python train.py --module model_refined --out runs/refinement --device auto
+python evaluate.py --module model_refined --checkpoint runs/refinement/best.pt --split val
 sh experiments/drop.sh
 sh experiments/lr.sh
 sh experiments/drop_lr.sh
 sh experiments/pre.sh
-sh experiments/pre_drop_lr.sh
-sh experiments/long_pre_drop_lr.sh
+HW8_HEADS=8 HW8_DROP=0.05 HW8_PRE=1 python train.py --module model_refined --out runs/pre_drop_lr_repro --device auto --lr 0.0006 --steps 5000 --seed 2026
+python evaluate.py --module model_refined --checkpoint runs/pre_drop_lr_repro/best.pt --split val
+HW8_HEADS=8 HW8_DROP=0.05 HW8_PRE=1 python train.py --module model_refined --out runs/long_pre_drop_lr_repro --device auto --lr 0.0006 --steps 12000 --seed 2026
+python evaluate.py --module model_refined --checkpoint runs/long_pre_drop_lr_repro/best.pt --split val
 sh experiments/base_2027.sh
 sh experiments/pre_drop_lr_2027.sh
 sh experiments/base_2028.sh
 sh experiments/pre_drop_lr_2028.sh
 ```
+
+Keep the optional model within 5M parameters and use the same dataset and evaluation procedure, including the fixed BPE tokenizer with vocabulary size 512 and context length 128. If you attempt Problem 3, briefly explain each method you tried, why you chose it, and what the results show. Compare measured validation PPL and parameter counts with the baseline model (Problem 2), and cite any resources used. Optional results do not replace the required result table.
+
+| Method / change (optional) | Validation PPL ↓ | Parameters |
+| :--- | ---: | ---: |
+| Baseline (Problem 2) | 8.1753 | 4,902,400 |
+| 4 attention heads | 8.2094 | 4,902,400 |
+| Dropout 0.05 | 7.8219 | 4,902,400 |
+| Peak learning rate 0.0006 | 6.2836 | 4,902,400 |
+| Dropout 0.05 + LR 0.0006 | 5.9749 | 4,902,400 |
+| Pre-LN | 6.8716 | 4,902,912 |
+| Pre-LN + dropout 0.05 + LR 0.0006 | 5.6820 | 4,902,912 |
+| Pre-LN + dropout 0.05 + LR 0.0006 (12,000 steps) | 4.6227 | 4,902,912 |
+| Baseline (seed 2027) | 8.2191 | 4,902,400 |
+| Pre-LN + dropout 0.05 + LR 0.0006 (seed 2027) | 5.6598 | 4,902,912 |
+| Baseline (seed 2028) | 8.2272 | 4,902,400 |
+| Pre-LN + dropout 0.05 + LR 0.0006 (seed 2028) | 5.7134 | 4,902,912 |
+
+Add rows as needed if you attempt this problem; otherwise, you may omit this table. Make a separate, meaningful commit for each improvement or experiment, and push your changes to GitHub as you work.
+
+**Evaluation:** Up to 20 additional points will be awarded based on a qualitative assessment of your work, considering the improvement in validation PPL, the variety and depth of the methods attempted, the quality of implementation, and the explanation and analysis of results. A lower PPL alone does not guarantee full credit. Meaningful attempts that do not improve PPL will also be considered.
 
 ## 5. Submit
 
